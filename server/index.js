@@ -119,6 +119,7 @@ app.listen(PORT, () => {
     try { refreshBudgetCurrentTotals(); } catch (e) { console.error('Budget rate refresh error:', e.message); }
     try { await sendBudgetAlerts(); } catch (e) { console.error('Budget alert error:', e.message); }
     try { require('./services/activity').prune(); } catch (e) { console.error('Activity prune error:', e.message); }
+    try { await require('./services/secretExpiry').checkGraphSecretExpiry(); } catch (e) { console.error('Microsoft secret reminder error:', e.message); }
   };
   runDaily();
   setInterval(runDaily, 24 * 60 * 60 * 1000);

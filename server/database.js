@@ -1867,6 +1867,8 @@ try { db.exec('ALTER TABLE email_outbox ADD COLUMN internet_message_id TEXT'); }
 // 1 = sent at a chosen later time (Scheduled tab) rather than after the few-second Undo delay.
 try { db.exec('ALTER TABLE email_outbox ADD COLUMN scheduled INTEGER NOT NULL DEFAULT 0'); } catch {}
 try { db.exec('ALTER TABLE practitioners ADD COLUMN email_signature TEXT'); } catch {}
+// Each person's new-email alerts (JSON, routes/email.js ALERT_DEFAULTS); NULL = the defaults.
+try { db.exec('ALTER TABLE practitioners ADD COLUMN email_alerts TEXT'); } catch {}
 // Full-text search over emails (subject, people, body), kept in step by triggers.
 try { db.exec(`
   CREATE VIRTUAL TABLE IF NOT EXISTS email_fts USING fts5(

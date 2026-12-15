@@ -5,6 +5,7 @@ import { SettingsProvider } from './context/SettingsContext';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import Sidebar from './components/layout/Sidebar';
 import { ComposeProvider } from './context/ComposeContext';
+import EmailAlerts from './components/email/EmailAlerts';
 import UatWatermark from './components/layout/UatWatermark';
 import { isUAT } from './lib/env';
 import Login from './pages/Login';
@@ -122,6 +123,7 @@ function AuthenticatedApp() {
     <ComposeProvider enabled={!!p.email}>
     <div className={`flex h-screen overflow-hidden ${isUAT ? 'bg-purple-50/50' : 'bg-gray-50'}`}>
       <Sidebar />
+      {p.email && <EmailAlerts userId={user.id} />}
       <main className="min-w-0 flex-1 overflow-y-auto p-6">
         <Routes>
           {p.calendar && <Route path="/calendar" element={<Calendar />} />}

@@ -8,6 +8,7 @@ import { refreshEmailCounts } from '../lib/useUnfiledEmailCount';
 import Button from '../components/ui/Button';
 import EmailViewer from '../components/email/EmailViewer';
 import ScheduledList from '../components/email/ScheduledList';
+import EmailAlertSettings from '../components/email/EmailAlertSettings';
 import { fmtDateOnly } from '../lib/utils';
 
 // The list shows when each email came in: the time for today's, "6 Oct, 4:30 pm" for earlier
@@ -165,6 +166,7 @@ export default function Email() {
     <div className="-m-6 flex h-screen flex-col">
       <div className="flex flex-wrap items-center gap-3 border-b border-gray-200 bg-white px-6 py-3">
         <h1 className="text-xl font-semibold text-gray-900">Email</h1>
+        <EmailAlertSettings />
         <Button size="sm" onClick={() => openCompose({ mode: 'new', onSent: () => { load(1); refreshCount(); } })}><PenSquare className="h-4 w-4" /> New email</Button>
         <div className="flex gap-1">
           {VIEWS.map(([v, label]) => (

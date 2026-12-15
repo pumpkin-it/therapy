@@ -203,6 +203,18 @@ export default function Settings() {
         <h2 className="font-semibold text-gray-900">Integrations</h2>
         {field('Google Maps API Key', 'google_maps_api_key')}
         <p className="text-xs text-gray-400">Used for address autocomplete. Requires Places API enabled.</p>
+        {form.graph_secret_expires && (() => {
+          const days = Math.ceil((new Date(form.graph_secret_expires) - Date.now()) / 86400000);
+          const date = new Date(form.graph_secret_expires).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+          return (
+            <div className="border-t border-gray-100 pt-4">
+              <p className="text-sm font-medium text-gray-700">Microsoft 365 email connection</p>
+              <p className={`text-sm ${days <= 30 ? 'text-red-600 font-medium' : 'text-gray-600'}`}>
+                {days > 0 ? `The secret expires on ${date} (${days} days). Owners and admins are emailed 60, 30, 14, 7 and 1 day before.` : `The secret expired on ${date}: email can't be sent or received until it's renewed.`}
+              </p>
+            </div>
+          );
+        })()}
       </section>
 
       <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">

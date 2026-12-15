@@ -32,8 +32,12 @@ router.get('/', auth, (req, res) => {
 
 router.patch('/', auth, perm('settings'), (req, res) => {
   const update = db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)');
+  // Kept by the system (services/secretExpiry.js); a Settings page left open must not write back
+  // an old copy.
+  const SYSTEM_KEYS = new Set(['graph_secret_expires', 'graph_secret_reminders']);
   const tx = db.transaction((data) => {
     for (const [key, value] of Object.entries(data)) {
+      if (SYSTEM_KEYS.has(key)) continue;
       update.run(key, String(value));
     }
   });

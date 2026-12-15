@@ -571,7 +571,11 @@ option A, or skip it and say so.
 
 ## Changed since the last full run (check these first)
 
-- **Report drafts watermarked “DRAFT ONLY”, not blurred (2026-11-17, on UAT)** — Share a PDF report (Files → Share file, a report Upload, or a report Commit) and open the client link: (a) EVERY page is readable, with “DRAFT ONLY” in faint red repeated across it; nothing is blurred; (b) the text can't be selected or copied (it's a picture of each page); (c) no "pages shown in full" choice anywhere (Share, Upload, Commit, Files tab); (d) a JPG/PNG share is watermarked too, including a small image; (e) mark the report released → the same link gives the original, no watermark; revert to draft → watermark again; (f) links sent before this change still work and now show the watermarked copy (UAT mirrored from prod 2026-11-17 00:42 UTC, backup `/opt/therapy-uat/server/pm.db.pre-mirror-20261117`; all 10 real previews, 4 pending and 6 released, 210 pages, were remade in about a minute at start-up: "Report previews: 10 of 10 remade"). Live drafts to check: Kristian Saburido (Home and Living v2, FCA v1) and Alan Ping Fang (Home and Living v1, FCA_PingF v2); (g) a 30+ page report shares in a reasonable time. (h) Reports tab: the download icon next to Copy link gives "<name> (DRAFT ONLY).pdf", the watermarked copy, while unreleased, and the original once released (the Files tab download still gives the original).
+- **New-email alerts (2026-12-15, on UAT)** — Have Therapy open on a page other than Email, and wait for a new email to reach the Inbox (or send one to the synced mailbox). Within about 1½ minutes: (a) the tab title becomes "(1) Therapy" and the tab icon (an indigo "T") gets a red dot; (b) a pop-up appears bottom-right with sender, subject and preview; clicking it opens that email, X dismisses it, and it goes by itself after 30 s (not while the mouse is over it); 4+ at once show 3 and "+ n more"; (c) a chime plays (after you've clicked on the page once); (d) with Therapy not the active window and desktop notifications allowed, a Windows/Mac notification appears and clicking it opens the email. Opening Email clears the badge in every tab. Junk and sent mail don't alert; mail landing in an Inbox subfolder (e.g. Inbox/Clients/…) DOES alert (since the 2026-12-15 fixes). With 4+ new, the newest show first; the badge counts every new email even past 50. A background Therapy tab gives no desktop notification while you're using another Therapy tab. Two Therapy tabs: one chime and notification, and the pop-up in both. Close Therapy for more than 3 minutes, reopen: no burst of alerts for mail that came in meanwhile. The bell next to "Email" opens Email alerts: All (default) / Only my clients (filed or suggested client with my appointment in the last 6 months or later) / Nothing (no badge either); Pop-up / Sound ("Play it") / Desktop each on or off; "Allow desktop notifications" asks the browser. Saved per person (practitioners.email_alerts).
+
+- **Microsoft email secret expiry reminder (2026-12-15, on UAT)** — Settings → Integrations shows "Microsoft 365 email connection: The secret expires on 14 December 2028 (N days)…" (only for users who can open Settings). The date comes from Microsoft each day (setting graph_secret_expires). Reminders go to active owners and admins at 60/30/14/7/1 days, each once (setting graph_secret_reminders), and are logged in the Audit Log as reminder_sent. Don't fake a near date on UAT unless asked: a reminder from UAT goes to the test mailbox. Renewing: entra.microsoft.com → Therapy App Mailer → new secret → `update-graph-secret.sh`.
+
+- **Report drafts watermarked “DRAFT ONLY”, not blurred (2026-11-17, LIVE in production 2026-11-17)** — Share a PDF report (Files → Share file, a report Upload, or a report Commit) and open the client link: (a) EVERY page is readable, with “DRAFT ONLY” in faint red repeated across it; nothing is blurred; (b) the text can't be selected or copied (it's a picture of each page); (c) no "pages shown in full" choice anywhere (Share, Upload, Commit, Files tab); (d) a JPG/PNG share is watermarked too, including a small image; (e) mark the report released → the same link gives the original, no watermark; revert to draft → watermark again; (f) links sent before this change still work and now show the watermarked copy (UAT mirrored from prod 2026-11-17 00:42 UTC, backup `/opt/therapy-uat/server/pm.db.pre-mirror-20261117`; all 10 real previews, 4 pending and 6 released, 210 pages, were remade in about a minute at start-up: "Report previews: 10 of 10 remade"). Live drafts to check: Kristian Saburido (Home and Living v2, FCA v1) and Alan Ping Fang (Home and Living v1, FCA_PingF v2); (g) a 30+ page report shares in a reasonable time. (h) Reports tab: the download icon next to Copy link gives "<name> (DRAFT ONLY).pdf", the watermarked copy, while unreleased, and the original once released (the Files tab download still gives the original).
 
 - **Report page count: editor vs PDF (2026-11-02, on UAT for testing)** — Open a report from the FCA template and from the OT Report template. For each Layout > Margins preset and Landscape, wait a few seconds, then compare "Page N of X" with the PDF ("Check PDF" or draft PDF): (a) X matches the PDF's page count (Wide on FCA is now about 40 pages, not 28: the PDF used to shrink all the text to fit one wide table, so check the PDF's text is the same size at every margin); (b) page by page the same content starts each page, or within a row or a few lines (a small difference can still appear on some margin settings); (c) no text is hidden at the bottom of a page; (d) on Wide, no table runs off the page and every column is readable; (e) Undo after changing margins restores the margins and the column widths; (f) a table dragged or pasted wider than the page shrinks to fit; (g) a heading stays with the table or text after it; rows with merged cells break sensibly over pages.
 
@@ -873,6 +877,28 @@ Released to production 2026-09-30 — not yet covered by a full run:
 - Item 10: Settings → Budget Alerts "Send to" choices (default: client's practitioners, owners,
   admins — no finance).
 
+## New-email alerts + secret expiry reminder run — 2026-12-15 (UAT option A, owner sign-in, nothing sent; not yet in production)
+Result: alerts core **PASS**; 6 bugs found (1 medium, 5 low), all FIXED and re-tested PASS on UAT; secret
+expiry display PASS. Memory file: `project_therapy_regression_bugs_2026-12-15.md`.
+
+| Check | Result | Evidence / notes |
+|---|---|---|
+| Delay after arrival (≤ ~1½ min) | PASS (59 s, 8 s, 35 s) | real mail, before the fixes |
+| Tab title "(n)" + red dot, opening Email clears it | PASS | |
+| Pop-up content, click opens email, X dismisses | PASS | |
+| Auto-hide 30 s, held while hovered, after X too | PASS after fix | 10 s grace after mouse leaves |
+| 4+ at once: newest 3 + "+ n more" (incl. 26 and 70) | PASS after fix | simulated/replay |
+| Chime + "Play it"; desktop notification only when no tab focused | PASS in code | audible sound and OS notification NOT verified |
+| Two tabs: one chime/notification, pop-up in both; Email tab shows no badge | PASS after fix | second tab was a same-origin frame |
+| Sent no alert; Inbox subfolders DO alert (behaviour change); junk no alert | PASS | junk by code review (not synced) |
+| No burst after >3 min closed; bell All/Nothing/toggles persist | PASS | "Only my clients" matching not verified |
+| Settings → Integrations secret expiry 14 December 2028 | PASS | near-expiry reminders and renewal script by code review |
+
+Still needs a human / real browser: audible chime, OS desktop notification, real new mail after the fixes,
+a real 4+ burst, two real tabs, live junk, "Only my clients" (needs a practitioner with appointments).
+Side effects: already-read emails 2163, 2171, 2174 opened (no change); alert settings restored to All with
+Pop-up/Sound/Desktop on (may now be stored explicitly).
+
 ## Node 24 full run — 2026-11-02 (UAT on Node 24.22.2, option A, owner sign-in; UAT mirrored from prod 2026-11-02 09:04 UTC)
 Verdict: **production can move to Node 24 — yes, with caveats** (nothing blocking; no failure looks
 specific to Node 24). 19 of 19 items PASS on their core flows (some only partly testable, see below).
@@ -1090,3 +1116,7 @@ response 16, funding period 65, billed report 7 (file 203), two /api/report-imag
   127.0.0.1). An open idle tab must not count as active. **login** and **login_failed** rows appear in the log
   with name and IP. Practitioners get 403 on /api/audit-logs/activity.
 
+
+## Released to production 2026-11-17 (re-test these)
+
+- **Report drafts watermarked “DRAFT ONLY”** (1f6f6be2): see the first item under "Changed since the last full run" (a)–(h). On production all 10 existing previews were remade at start-up ("Report previews: 10 of 10 remade"); 2 pending and 8 released at the time.

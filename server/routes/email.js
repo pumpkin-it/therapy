@@ -88,6 +88,54 @@ router.get('/status', auth, (req, res) => res.json(mailSync.status()));
 // Sidebar number: how many emails are waiting to be filed.
 // The New view: incoming email since the inbox started that no one has dealt with yet.
 const NEW_WHERE = "m.direction = 'in' AND m.actioned_at IS NULL AND m.received_at >= COALESCE((SELECT value FROM settings WHERE key = 'email_new_since'), '')";
+// New-email alerts (client/src/components/EmailAlerts.jsx): each person chooses which emails
+// (all / their clients' / none) and how (pop-up, sound, desktop notification). The tab badge is
+// always on. "Their clients" = an email filed to or suggested for a client they've seen in the
+// last 6 months or have booked.
+const ALERT_DEFAULTS = { which: 'all', popup: true, sound: true, desktop: true };
+const alertPrefs = userId => {
+  let saved = {};
+  try { saved = JSON.parse(db.prepare('SELECT email_alerts FROM practitioners WHERE id = ?').get(userId)?.email_alerts || '{}'); } catch {}
+  return { ...ALERT_DEFAULTS, ...saved };
+};
+router.get('/alerts/prefs', auth, (req, res) => res.json(alertPrefs(req.user.id)));
+router.put('/alerts/prefs', auth, (req, res) => {
+  const b = req.body || {};
+  const prefs = {
+    which: ['all', 'mine', 'none'].includes(b.which) ? b.which : ALERT_DEFAULTS.which,
+    popup: b.popup !== false, sound: b.sound !== false, desktop: b.desktop !== false,
+  };
+  db.prepare('UPDATE practitioners SET email_alerts = ? WHERE id = ?').run(JSON.stringify(prefs), req.user.id);
+  res.json(prefs);
+});
+// Incoming Inbox email after `after` (an email id). Without `after`, just where to start from,
+// so opening the app never alerts for email that was already there.
+router.get('/alerts', auth, (req, res) => {
+  const latest = db.prepare("SELECT COALESCE(MAX(id), 0) id FROM email_messages WHERE direction = 'in'").get().id;
+  const prefs = alertPrefs(req.user.id);
+  const after = req.query.after == null ? NaN : Number(req.query.after);
+  if (!Number.isFinite(after) || after < 0 || prefs.which === 'none') return res.json({ latest, emails: [], prefs });
+  // The Inbox or a folder inside it (e.g. a client's folder an Outlook rule files into). Newest first.
+  let rows = db.prepare(`
+    SELECT id, from_name, from_address, subject, snippet, received_at FROM email_messages
+    WHERE id > ? AND direction = 'in' AND (graph_folder_name = 'Inbox' OR graph_folder_name LIKE 'Inbox/%')
+      AND mailbox_removed_at IS NULL AND received_at >= ?
+    ORDER BY id DESC LIMIT 500
+  `).all(after, new Date(Date.now() - 24 * 3600 * 1000).toISOString());
+  if (prefs.which === 'mine' && rows.length) {
+    const mine = db.prepare(`
+      SELECT 1 FROM (
+        SELECT client_id FROM email_message_clients WHERE message_id = ? AND removed_at IS NULL
+        UNION SELECT client_id FROM email_link_suggestions WHERE message_id = ?
+      ) c WHERE EXISTS (SELECT 1 FROM appointments a WHERE a.client_id = c.client_id AND a.practitioner_id = ?
+        AND a.start_time >= date('now', '-6 months'))
+      LIMIT 1`);
+    rows = rows.filter(r => mine.get(r.id, r.id, req.user.id));
+  }
+  // total: how many are new (for the tab badge); emails: the newest 50 of them, for pop-ups.
+  res.json({ latest, total: rows.length, emails: rows.slice(0, 50).map(({ received_at, ...r }) => r), prefs });
+});
+
 router.get('/counts', auth, (req, res) => {
   res.json({
     unfiled: db.prepare("SELECT COUNT(*) n FROM email_messages WHERE status = 'unfiled'").get().n,
